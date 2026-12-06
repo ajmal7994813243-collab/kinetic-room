@@ -1,2 +1,19 @@
-# kinetic-room
-Kinetic Room creative studio for framing and exporting motion studies.
+# Kinetic Room
+
+A creative studio with original cinematic scene studies. Requires Node.js 20 or newer for Runway AI. No npm installation is needed.
+
+## Start on Windows
+
+Extract the whole ZIP into a folder, then double-click Start-Kinetic-Room.cmd. Keep the terminal window open. If your browser doesn't open automatically, visit http://127.0.0.1:4862. On other systems run `node server.mjs` in the extracted folder and open the same address.
+
+## Create a shot
+
+Choose a scene study or open Generator. For local previews, choose a built-in frame or upload an image, select an aspect ratio and camera movement, and export. Local video export records 5 or 10 seconds of camera movement in real time. Keep the tab visible while exporting. The local engine stores your scene direction as a note. Use Chrome or Edge for WebM export. Still export creates a PNG.
+
+For AI shots, open Engine settings and connect a Runway developer API key with credits. Choose Runway AI, pick Text to video, Image to video, or Text to image, and enter your prompt. Generation uses the account tied to your key. The server uses Gen-4.5 for video and Gen-4 Image for stills. No AI model is bundled. Credentials stay in local server memory and are cleared when it closes. A preconfigured RUNWAYML_API_SECRET environment variable also works.
+
+Your exports are stored in this browser at this address. Download the files you want to keep or share before clearing browser data. If you refresh during AI generation, reopen Generator and choose Resume generation. Closing the server also clears any key entered through Engine settings.
+
+## Provider details
+
+[Runway developer portal](https://dev.runwayml.com/) · [API documentation](https://docs.dev.runwayml.com/api/)

@@ -7,6 +7,7 @@ const Film = (() => {
     const cache = new Map();
     let project, initPromise, database, lastExport, selected=0, cursor=0, status='';
     let playback, locked=false, recording, stopped=false, visible=false, revision=0, drawID=0;
+    let reelController;
     let video, context, audioBuffer, voice, frameID, saveTimer;
     const clock = sec => Math.floor(sec/60)+':'+String(Math.floor(sec%60)).padStart(2,'0');
     const round = n => Math.round(n*10)/10;
@@ -41,6 +42,7 @@ const Film = (() => {
         cache.delete(id);
     }
     function media(s){
+        if(s.board&&!s.file)return Promise.resolve(null);
         if(cache.has(s.id))return cache.get(s.id).promise;
         const e={},src=s.file?(e.url=URL.createObjectURL(s.file)):art(scenes[s.artIndex]);
         if(s.file?.type.startsWith('video/')){
@@ -80,11 +82,15 @@ const Film = (() => {
     function paint(c,item,d){
         const [w,h]=formats[project.ratio];if(c.width!==w||c.height!==h){c.width=w;c.height=h}
         const ctx=c.getContext('2d',{alpha:false}),{s,offset}=item,u=offset/s.seconds;
+        if(s.board&&!d){
+            drawLessonBoard(ctx,w,h,s,item.i,project.shots.length,offset);
+        }else{
         const zoom=d.videoWidth?1:s.move==='Push in'?1+.16*u:s.move==='Pull out'?1.16-.16*u:s.move.startsWith('Pan')?1.16:1;
         const iw=d.videoWidth||d.naturalWidth,ih=d.videoHeight||d.naturalHeight;
         const scale=Math.max(w/iw,h/ih)*zoom,sw=iw*scale,sh=ih*scale;
         const x=s.move==='Pan left'?1-u:s.move==='Pan right'?u:.5;
         ctx.drawImage(d,(w-sw)*x,(h-sh)/2,sw,sh);
+        }
         if(s.caption.trim())caption(ctx,s.caption,w,h);
         if(s.countdown){
             const r=Math.min(w,h)*.057,cx=w-2.2*r,cy=2.2*r;
@@ -98,7 +104,7 @@ const Film = (() => {
         const seq=++drawID,c=$('fCanvas');if(!c)return;
         cursor=Math.min(total(),Math.max(0,t));const item=at(cursor),d=await media(item.s);
         if(seq!==drawID||!visible||c!==$('fCanvas'))return;
-        const v=d.tagName==='VIDEO'?d:null;
+        const v=d?.tagName==='VIDEO'?d:null;
         if(video&&video!==v)video.pause();
         if(v){
             if(!live||video!==v){
@@ -146,19 +152,20 @@ const Film = (() => {
     }
     function renderUI(){
         if(!visible)return;
-        const s=project.shots[selected],n=total(),sourceLabel=s.file?'<option selected value="file">'+escapeHTML(s.name)+'</option>':'';
+        const s=project.shots[selected],n=total(),sourceLabel=s.board?'<option selected value="board">Animated lesson board</option>':s.file?'<option selected value="file">'+escapeHTML(s.name)+'</option>':'';
         const timeline=project.shots.map((x,i)=>'<button type="button" class="fSegment '+(i===selected?'sel':'')+'" style="flex-grow:'+x.seconds+'" data-f="select" data-n="'+i+'" aria-label="Edit scene '+(i+1)+'"><b>'+String(i+1).padStart(2,'0')+'</b><span>'+x.seconds+'s</span></button>').join('');
         main.innerHTML=heading('Film builder','<a class="btn" href="#library">Asset library</a>')+
-        '<div id="fRoot"><div class="fBar"><label class="field">Film title<input id="fTitle" maxlength="80" value="'+escapeHTML(project.title)+'"></label><label class="field">Format<select id="fRatio">'+opts(Object.keys(formats),project.ratio)+'</select></label><label class="field">Start from a template<select id="fTemplate"><option value="">Choose template…</option><option value="long">Two-minute sequence</option><option value="quiz">Malayalam exam reel</option></select></label></div>'+
+        '<div id="fRoot">'+Reel.panel()+'<div class="fBar"><label class="field">Film title<input id="fTitle" maxlength="80" value="'+escapeHTML(project.title)+'"></label><label class="field">Format<select id="fRatio">'+opts(Object.keys(formats),project.ratio)+'</select></label><label class="field">Start from a template<select id="fTemplate"><option value="">Choose template…</option><option value="long">Two-minute sequence</option><option value="quiz">Malayalam exam reel</option></select></label></div>'+
         '<div class="fGrid"><section class="box"><div class="fScreen"><canvas id="fCanvas" aria-label="Film preview"></canvas></div><div class="fTransport"><button class="btn" data-f="play" id="fPlay">Play film</button><input type="range" id="fScrub" aria-label="Film playhead" min="0" max="'+n+'" step=".1" value="'+cursor+'"><span id="fClock">'+clock(cursor)+' / '+clock(n)+'</span></div>'+
         '<div class="fCap"><h2>Timeline</h2><span>'+project.shots.length+' scenes · '+n+' / 120s</span></div><div class="fStrip">'+timeline+'</div><div class="row">'+btn('add','Add scene')+btn('left','Move earlier')+btn('right','Move later')+btn('remove','Remove')+'</div>'+
         '<div class="fBlock"><h2>Narration</h2><p class="hint">'+(project.audio?escapeHTML(project.audio.name):'Import your voice-over. Source clips play muted.')+'</p><div class="row">'+fileButton('fAudio','Choose audio','audio/*')+(project.audio?btn('fit','Match cuts to narration')+btn('unvoice','Remove audio'):'')+'</div></div></section>'+
-        '<section class="box"><div class="fCap"><h2>Scene '+(selected+1)+'</h2><span>'+s.seconds+'s</span></div><label class="field">Visual<select id="fVisual">'+sourceLabel+scenes.map((item,i)=>'<option value="'+i+'" '+(!s.file&&s.artIndex===i?'selected':'')+'>'+item.name+'</option>').join('')+'</select></label>'+
+        '<section class="box"><div class="fCap"><h2>Scene '+(selected+1)+'</h2><span>'+s.seconds+'s</span></div><label class="field">Visual<select id="fVisual">'+sourceLabel+scenes.map((item,i)=>'<option value="'+i+'" '+(!s.board&&!s.file&&s.artIndex===i?'selected':'')+'>'+item.name+'</option>').join('')+'</select></label>'+
         '<div class="row fFiles">'+fileButton('fMedia','Upload image or clip','image/*,video/*')+btn('assets','Use saved asset')+'</div>'+
-        '<div class="split"><label class="field">Seconds<input type="number" id="fLength" step=".1" min="1" max="'+round(limit-n+s.seconds)+'" value="'+s.seconds+'"></label><label class="field">Camera<select id="fMove" '+(s.file?.type.startsWith('video/')?'disabled':'')+'>'+opts(moves,s.move)+'</select></label></div>'+
+        '<div class="split"><label class="field">Seconds<input type="number" id="fLength" step=".1" min="1" max="'+round(limit-n+s.seconds)+'" value="'+s.seconds+'"></label><label class="field">Camera<select id="fMove" '+(s.board||s.file?.type.startsWith('video/')?'disabled':'')+'>'+opts(moves,s.move)+'</select></label></div>'+
         '<label class="field">On-screen caption<textarea id="fCaption" maxlength="220" placeholder="മലയാളം or English">'+escapeHTML(s.caption)+'</textarea></label><label class="fCheck"><input type="checkbox" id="fCount" '+(s.countdown?'checked':'')+'> Show answer countdown</label>'+
         '<details class="fBlock"><summary>AI shot direction</summary><label class="field">Film-wide direction<textarea id="fBrief" maxlength="400">'+escapeHTML(project.brief)+'</textarea></label><label class="field">This scene<textarea id="fPrompt" maxlength="550">'+escapeHTML(s.prompt)+'</textarea></label>'+btn('ai','Generate timeline clips')+'<p class="hint">The desktop Runway engine generates separate 5s or 10s clips. Imported media stays in its scene.</p></details></section></div>'+
         '<div class="fOutput"><div><b>Final film</b><p class="hint">Export runs in real time. Keep this tab visible.</p></div><div class="row">'+(lastExport?btn('download','Download last export'):'')+btn('export','Export film · '+clock(n),true)+'<button id="fCancel" hidden class="btn" data-f="cancel">Cancel</button></div></div><p class="hint" id="fStatus" role="status">'+escapeHTML(status)+'</p></div>';
+        Reel.bind();
         const root=$('fRoot');
         root.onclick=e=>{const b=e.target.closest('button[data-f]');if(b)action(b.dataset.f,+b.dataset.n).catch(err=>message(err.message))};
         root.onchange=e=>change(e.target).catch(err=>{message(err.message);renderUI()});
@@ -176,7 +183,7 @@ const Film = (() => {
         $('fRoot').querySelectorAll('button,input,select,textarea').forEach(el=>el.disabled=on);
         $('fCancel').hidden=!on;$('fCancel').disabled=false;
     }
-    function setMedia(s,file,name){drop(s.id);s.file=file;s.name=name;s.job=null}
+    function setMedia(s,file,name){drop(s.id);delete s.board;s.file=file;s.name=name;s.job=null}
     async function change(el){
         if(locked)return;const s=project.shots[selected];
         switch(el.id){
@@ -184,7 +191,7 @@ const Film = (() => {
             case 'fRatio':project.ratio=el.value;break;
             case 'fMove':s.move=el.value;break;
             case 'fCount':s.countdown=el.checked;break;
-            case 'fVisual':if(el.value==='file')return;setMedia(s,null,'');s.artIndex=+el.value;s.prompt=scenes[s.artIndex].desc;break;
+            case 'fVisual':if(el.value==='file'||el.value==='board')return;setMedia(s,null,'');s.artIndex=+el.value;s.prompt=scenes[s.artIndex].desc;break;
             case 'fLength':{
                 const max=round(limit-total()+s.seconds),v=round(el.valueAsNumber);
                 if(!Number.isFinite(v)||v<1||v>max){el.value=s.seconds;message('Choose 1 to '+max+' seconds for this scene. The film limit is 120 seconds.');return}
@@ -362,12 +369,31 @@ const Film = (() => {
             message(stopped?'Queue stopped. Submitted jobs can be resumed.':'Timeline clips are ready to preview or export.');
         }finally{lock(false);renderUI()}
     }
+    async function makeReel(review){
+        if(!review&&(project.audio||project.shots.length>1||project.shots[0].file||project.shots[0].caption||project.title!=='Untitled film')&&!confirm('Replace the current timeline and narration with the new reel?'))return;
+        const controller=reelController=new AbortController();
+        lock(true);$('rAbort').hidden=false;$('rAbort').disabled=false;
+        try{
+            Reel.msg('Preparing your script…');
+            const p=await Reel.plan(controller.signal);
+            if(review){Reel.msg('Edit the spoken lines, then choose Create voiced reel.');return}
+            const {clips,rate}=await Reel.synth(p.scenes.map(s=>s.line),controller.signal);
+            const {durations,audio}=Reel.soundtrack(p,clips,rate);
+            const shots=p.scenes.map((s,i)=>({...shot(0,durations[i]),move:'Locked off',board:{...s,series:p.series}}));
+            for(const id of cache.keys())drop(id);
+            project={title:p.title,ratio:'9:16',brief:Reel.state.prompt,shots,audio};selected=0;cursor=0;audioBuffer=null;lastExport=null;
+            save();Reel.msg('Ready · '+shots.length+' scenes · '+total()+'s. Play the film or export it with narration.');message('Malayalam narration and timed scenes are ready.');
+            Reel.state.draft=null;
+        }catch(e){Reel.msg(controller.signal.aborted?'Generation cancelled.':e.message)}
+        finally{reelController=null;lock(false);renderUI()}
+    }
     async function action(op,index){
-        if(op==='cancel'){stopped=true;halt();if(recording?.state==='recording')recording.stop();message('Stopped. Your timeline is saved.');return}
+        if(op==='cancel'){reelController?.abort();stopped=true;halt();if(recording?.state==='recording')recording.stop();message('Stopped. Your timeline is saved.');return}
         if(locked)return;
         if(op==='play'){if(playback){halt();message('Preview paused.')}else await play(false);return}
         halt();
         switch(op){
+            case 'reel-script':case 'reel-create':await makeReel(op==='reel-script');return;
             case 'select':selected=index;cursor=startOf(index);renderUI();return;
             case 'add':{
                 const left=round(limit-total());if(left<1){message('Shorten a scene to make room. The limit is 120 seconds.');return}

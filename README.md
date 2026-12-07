@@ -25,3 +25,13 @@ Open Film builder and choose Two-minute sequence for twelve 10-second scenes. Im
 Match cuts to narration fits scene durations to the recording and moves nearby cuts to quiet gaps. The Malayalam exam reel template includes a question, timed thinking interval, answer reveal and explanation. The timeline saves on this browser. Generated films appear in Asset library.
 
 On desktop, a connected Runway API account can generate the timeline as separate 5s or 10s shots. Each scene has editable direction. The app asks before queuing paid jobs and can resume previously submitted job IDs.
+
+## Malayalam narrated reels
+
+In Film builder, enter a supported topic and day under Malayalam reel maker. Worked lessons cover absorption costing, break-even, unit contribution and material price variance. Choose Review script to edit each spoken line or Create voiced reel to build the portrait timeline immediately. The thinking interval starts after the quiz narration. The export includes the generated voice.
+
+My Malayalam script accepts one scene per line in the form `On-screen title | Malayalam speech`. AI topic planner sends the brief to Google Gemini with a key supplied by the person using the tab. Review generated material before using it for exam teaching.
+
+Arjun and Meera are synthetic Malayalam voices. The first generation downloads the selected Piper voice and its speech engine. Speech is rendered in the browser and cached model files can be reused. The uploaded reference clip is not distributed with the app.
+
+[Arjun voice and model card](https://huggingface.co/rhasspy/piper-voices/tree/main/ml/ml_IN/arjun/medium) · [Meera voice and model card](https://huggingface.co/rhasspy/piper-voices/tree/main/ml/ml_IN/meera/medium) · [Piper browser phonemizer](https://github.com/Mintplex-Labs/piper-tts-web) · [ONNX Runtime](https://onnxruntime.ai/)

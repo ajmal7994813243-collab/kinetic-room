@@ -8,7 +8,7 @@ Extract the whole ZIP into a folder, then double-click Start-Kinetic-Room.cmd. K
 
 ## Create a shot
 
-Choose a scene study or open Generator. For local previews, choose a built-in frame or upload an image, select an aspect ratio and camera movement, and export. Local video export records 5 or 10 seconds of camera movement in real time. Keep the tab visible while exporting. The local engine stores your scene direction as a note. Use Chrome or Edge for WebM export. Still export creates a PNG.
+Choose a scene study or open Generator. For local previews, choose a built-in frame or upload an image, select an aspect ratio and camera movement, and export. Local video export records up to 120 seconds of camera movement in real time. Keep the tab visible while exporting. The local engine stores your scene direction as a note. Use Chrome or Edge for WebM export. Still export creates a PNG.
 
 For AI shots, open Engine settings and connect a Runway developer API key with credits. Choose Runway AI, pick Text to video, Image to video, or Text to image, and enter your prompt. Generation uses the account tied to your key. The server uses Gen-4.5 for video and Gen-4 Image for stills. No AI model is bundled. Credentials stay in local server memory and are cleared when it closes. A preconfigured RUNWAYML_API_SECRET environment variable also works.
 
@@ -17,3 +17,11 @@ Your exports are stored in this browser at this address. Download the files you 
 ## Provider details
 
 [Runway developer portal](https://dev.runwayml.com/) · [API documentation](https://docs.dev.runwayml.com/api/)
+
+## Two-minute films
+
+Open Film builder and choose Two-minute sequence for twelve 10-second scenes. Import images, videos or assets from your library, edit captions and timing, and export a film up to 120 seconds long. Browser export runs in real time, so keep the tab visible. A recorded voice-over becomes the soundtrack; source clips play muted and loop when shorter than their scene.
+
+Match cuts to narration fits scene durations to the recording and moves nearby cuts to quiet gaps. The Malayalam exam reel template includes a question, timed thinking interval, answer reveal and explanation. The timeline saves on this browser. Generated films appear in Asset library.
+
+On desktop, a connected Runway API account can generate the timeline as separate 5s or 10s shots. Each scene has editable direction. The app asks before queuing paid jobs and can resume previously submitted job IDs.

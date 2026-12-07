@@ -90,7 +90,7 @@ const server = http.createServer(async (req, res) => {
         if (req.method !== 'GET' && req.method !== 'HEAD')
             throw fail(405, 'Method not supported.');
         const name = p === '/' ? 'index.html' : p.slice(1);
-        if (!/^(index\.html|studio\.(css|js)|art\/(dune|forest|ice|amber|sculpture)\.webp)$/.test(name))
+        if (!/^(index\.html|film\.js|studio\.(css|js)|art\/(dune|forest|ice|amber|sculpture)\.webp)$/.test(name))
             throw fail(404, 'File not found.');
         const bytes = await readFile(new URL(name, root));
         res.writeHead(200, { 'Content-Type': types[name.split('.').pop()] });
